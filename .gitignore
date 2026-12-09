@@ -1,4 +1,5 @@
 *.exe
 *.out
 *.o
-bin/*
+consegnaUDP/bin/*
+consegnaTCP/bin/*
