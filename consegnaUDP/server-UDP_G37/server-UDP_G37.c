@@ -14,6 +14,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
 #define BUFFER_SIZE 1024
 
 int main() {
@@ -79,13 +80,55 @@ int main() {
     unsigned int client_addr_len;
     char buffer[BUFFER_SIZE];
     int received_msg_size;
+    struct hostent *client_hostname;
+    char string[4] = "OK";
+    char vocals[6] = "aeiou";
 
     while(1) {
+        memset(buffer, 0, BUFFER_SIZE);
         client_addr_len = sizeof(client_address);
         received_msg_size = recvfrom(server_socket, buffer, BUFFER_SIZE, 0, (struct sockaddr*) &client_address, &client_addr_len);
 
-        printf("Messaggio ricevuto dal client: %s\n", inet_ntoa(client_address.sin_addr));
+
+        client_hostname = gethostbyaddr((char *) &client_address.sin_addr, 4, AF_INET);
+        printf("Messaggio ricevuto dal client: %s\n", client_hostname->h_name);
         printf("Ricevuto: %s\n", buffer);
+
+        memset(buffer, 0, BUFFER_SIZE);
+
+        if (sendto(server_socket, string, 4, 0, (struct sockaddr*) &client_address, sizeof(client_address)) != 4) {
+        printf("Errore nell'invio della stringa.\n");
+        #if defined _WIN32
+            wait();
+            WSACleanup();
+        #endif
+        closesocket(server_socket);
+        return -4;
+        }
+
+        do {
+            memset(buffer, 0, BUFFER_SIZE);
+
+            received_msg_size = recvfrom(server_socket, buffer, BUFFER_SIZE, 0, (struct sockaddr*) &client_address, &client_addr_len);
+            for(int i = 0; i < received_msg_size; i++) {
+                for(int j = 0; j < 5; j++) {
+                    if (buffer[i] == vocals[j]) {
+                        buffer[i] = toupper(buffer[i]);
+                    }
+                }
+            }
+
+            if (sendto(server_socket, buffer, BUFFER_SIZE, 0, (struct sockaddr*) &client_address, sizeof(client_address)) != BUFFER_SIZE) {
+                printf("Errore nell'invio della stringa.\n");
+                #if defined _WIN32
+                 wait();
+                    WSACleanup();
+                #endif
+                closesocket(server_socket);
+                return -4;
+            }
+
+        }  while (buffer[0] != '\0');
 
     }
 }
