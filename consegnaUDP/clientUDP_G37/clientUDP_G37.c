@@ -132,6 +132,10 @@ int main() {
 
     } while (buffer[0] != '\0');
     
-
+    closesocket(client_socket);
+    #if defined _WIN32
+        WSACleanup();
+    #endif
+    return 0;
     
 }

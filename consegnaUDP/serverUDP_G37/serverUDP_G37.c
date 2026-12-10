@@ -99,7 +99,6 @@ int main() {
         if (sendto(server_socket, string, 4, 0, (struct sockaddr*) &client_address, sizeof(client_address)) != 4) {
         printf("Errore nell'invio della stringa.\n");
         #if defined _WIN32
-            wait();
             WSACleanup();
         #endif
         closesocket(server_socket);
@@ -121,7 +120,6 @@ int main() {
             if (sendto(server_socket, buffer, BUFFER_SIZE, 0, (struct sockaddr*) &client_address, sizeof(client_address)) != BUFFER_SIZE) {
                 printf("Errore nell'invio della stringa.\n");
                 #if defined _WIN32
-                 wait();
                     WSACleanup();
                 #endif
                 closesocket(server_socket);
@@ -131,4 +129,11 @@ int main() {
         }  while (buffer[0] != '\0');
 
     }
+
+    closesocket(server_socket);
+    #if defined _WIN32
+        WSACleanup();
+    #endif
+
+    return 0;
 }
