@@ -67,6 +67,8 @@ int main() {
 
         struct hostent *host;
         struct in_addr* addr;
+
+        printf("GetHostByName potrebbe metterci un po'  ...\n");
         host = gethostbyname(server_ip_name);
         if (host == NULL) {
             printf("Errore nella risoluzione del nome.\n");
