@@ -42,57 +42,62 @@ int main() {
     char server_ip_name[256];
     int server_port;
 
-    printf("Inserisci il nome dell'indirizzo del server: ");
-    scanf("%255s", server_ip_name);
-    printf("Inserisci la porta del server: ");
-    scanf("%d", &server_port);
+    struct sockaddr_in server_address;     
+    int received_msg_size;                 
+    unsigned int server_addr_len;          
+    char buffer[BUFFER_SIZE];            
 
-    struct hostent *host;
-    struct in_addr* addr;
-    host = gethostbyname(server_ip_name);
-    if (host == NULL) {
-        printf("Errore nella risoluzione del nome.\n");
-        #if defined _WIN32
-            wait();
-            WSACleanup();
-        #endif
-        closesocket(client_socket);
-        return -3;
-    } else {
-        addr = (struct in_addr*) host->h_addr_list[0];
-    }
+    do {                                
 
-    struct sockaddr_in server_address;
-    memset(&server_address, 0, sizeof(server_address));
-    server_address.sin_family = AF_INET;
-    server_address.sin_port = htons((unsigned short)server_port);
-    server_address.sin_addr = *addr;
+        printf("Inserisci il nome dell'indirizzo del server: ");
+        scanf("%255s", server_ip_name);
+        printf("Inserisci la porta del server: ");
+        scanf("%d", &server_port);
 
-    char string[BUFFER_SIZE];
-    do {
-        printf("Inserisci la stringa da inviare al server: ");
-        scanf("%1023s", string);
-        if (strlen(string) > BUFFER_SIZE) {
-            printf("Stringa troppo lunga.\n");
+        struct hostent *host;
+        struct in_addr* addr;
+        host = gethostbyname(server_ip_name);
+        if (host == NULL) {
+            printf("Errore nella risoluzione del nome.\n");
+            received_msg_size = -1;
+            continue;
+        } else {
+            addr = (struct in_addr*) host->h_addr_list[0];
         }
-    } while (strlen(string) > BUFFER_SIZE);
-    int str_len = strlen(string);
-    
-    if (sendto(client_socket, string, str_len, 0, (struct sockaddr*) &server_address, sizeof(server_address)) != str_len) {
-        printf("Errore nell'invio della stringa.\n");
-        #if defined _WIN32
-            wait();
-            WSACleanup();
-        #endif
-        closesocket(client_socket);
-        return -4;
-    }
 
-    int received_msg_size;
-    unsigned int server_addr_len = sizeof(server_address);
-    char buffer[BUFFER_SIZE];
+        memset(&server_address, 0, sizeof(server_address));
+        server_address.sin_family = AF_INET;
+        server_address.sin_port = htons((unsigned short)server_port);
+        server_address.sin_addr = *addr;
 
-    received_msg_size = recvfrom(client_socket, buffer, BUFFER_SIZE, 0, (struct sockaddr*) &server_address, &server_addr_len);
+        char string[BUFFER_SIZE];
+        do {
+            printf("Inserisci la stringa da inviare al server: ");
+            scanf("%1023s", string);
+            if (strlen(string) > BUFFER_SIZE) {
+                printf("Stringa troppo lunga.\n");
+            }
+        } while (strlen(string) > BUFFER_SIZE);
+        int str_len = strlen(string);
+        
+        if (sendto(client_socket, string, str_len, 0, (struct sockaddr*) &server_address, sizeof(server_address)) != str_len) {
+            printf("Errore nell'invio della stringa.\n");
+            #if defined _WIN32
+                wait();
+                WSACleanup();
+            #endif
+            closesocket(client_socket);
+            return -4;
+        }
+
+        memset(buffer, 0, BUFFER_SIZE);                                                                                          // <--- PULISCE BUFFER PRIMA DI RICEVERE
+        server_addr_len = sizeof(server_address);                                                                                // <--- INIZIALIZZATA QUI
+        received_msg_size = recvfrom(client_socket, buffer, BUFFER_SIZE, 0, (struct sockaddr*) &server_address, &server_addr_len);
+
+        if (received_msg_size <= 0 || strcmp(buffer, "OK") != 0) printf("Server non raggiungibile o porta errata\n");
+
+    } while (received_msg_size <= 0 || strcmp(buffer, "OK") != 0);                                                               // <--- FINE CICLO (CONTROLLO OK)
+
     printf("Ricevuto: %s\n", buffer);
     int c;
     while ((c = getchar()) != '\n' && c != EOF);
