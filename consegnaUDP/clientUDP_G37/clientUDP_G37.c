@@ -8,6 +8,7 @@
     #include <arpa/inet.h>
     #include <unistd.h>
     #include <netdb.h>
+    #include <sys/time.h>
     #define closesocket close
     #define INVALID_SOCKET (-1)
     typedef int socket_t;
@@ -38,6 +39,16 @@ int main() {
         #endif
         return -2;
     }
+
+    #if defined _WIN32
+        DWORD timeout = 3000;
+        setsockopt(client_socket, SOL_SOCKET, SO_RCVTIMEO, (const char*)&timeout, sizeof(timeout));
+    #else
+        struct timeval timeout;
+        timeout.tv_sec = 3;
+        timeout.tv_usec = 0;
+        setsockopt(client_socket, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+    #endif
 
     char server_ip_name[256];
     int server_port;
@@ -90,13 +101,13 @@ int main() {
             return -4;
         }
 
-        memset(buffer, 0, BUFFER_SIZE);                                                                                          // <--- PULISCE BUFFER PRIMA DI RICEVERE
-        server_addr_len = sizeof(server_address);                                                                                // <--- INIZIALIZZATA QUI
+        memset(buffer, 0, BUFFER_SIZE);                                                                                        
+        server_addr_len = sizeof(server_address);                                                                              
         received_msg_size = recvfrom(client_socket, buffer, BUFFER_SIZE, 0, (struct sockaddr*) &server_address, &server_addr_len);
 
         if (received_msg_size <= 0 || strcmp(buffer, "OK") != 0) printf("Server non raggiungibile o porta errata\n");
 
-    } while (received_msg_size <= 0 || strcmp(buffer, "OK") != 0);                                                               // <--- FINE CICLO (CONTROLLO OK)
+    } while (received_msg_size <= 0 || strcmp(buffer, "OK") != 0);                                                             
 
     printf("Ricevuto: %s\n", buffer);
     int c;
